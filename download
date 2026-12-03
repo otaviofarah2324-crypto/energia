@@ -1,0 +1,8 @@
+# Segredos e dados sensíveis: NUNCA versionar
+.streamlit/secrets.toml
+*.xlsx
+*.pdf
+*.zip
+__pycache__/
+.venv/
+.env

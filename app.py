@@ -1,4 +1,4 @@
-"""Leitor de Faturas — RG Energia (Streamlit).
+"""Leitor de Faturas — RG Energia (Streamlit). Leitura 100% local: regex + OCR, sem API.
 
 Fluxo: envia a planilha .xlsx + faturas (PDF/ZIP) -> lê cada fatura -> preenche a aba
 Controle_Energia -> baixa a planilha preenchida e o log.
@@ -11,8 +11,8 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-from rg.extract import MODELO_PADRAO, ler_fatura, validar
-from rg.planilha import Livro, lancar
+from rg.extract import ler_fatura, tesseract_ok, validar
+from rg.planilha import Livro, lancar, norm
 
 st.set_page_config(page_title="Leitor de Faturas — RG Energia", page_icon="⚡", layout="wide")
 DEPARA_CSV = Path(__file__).parent / "data" / "depara_extra.csv"
@@ -59,11 +59,9 @@ if not acesso_liberado():
 st.caption("Envie a planilha e as faturas (CEMIG, NETZ, COMERC, ALUPAR). O app preenche a aba "
            "Controle_Energia sem mexer na formatação e devolve o log do que foi gravado.")
 
-api_key = segredo("ANTHROPIC_API_KEY")
-modelo = segredo("ANTHROPIC_MODEL", MODELO_PADRAO)
-if not api_key:
-    st.warning("ANTHROPIC_API_KEY não configurada: só faturas com texto (COMERC e ALUPAR) serão lidas. "
-               "CEMIG e NETZ precisam da chave.")
+if not tesseract_ok():
+    st.warning("Tesseract OCR não encontrado neste servidor: só faturas com texto (COMERC e ALUPAR) serão "
+               "lidas. CEMIG e NETZ precisam dele (veja o README).")
 
 c1, c2 = st.columns(2)
 with c1:
@@ -73,12 +71,12 @@ with c2:
 
 with st.expander("De-Para extra: instalação CEMIG → unidade (CEMIG e NETZ)"):
     st.caption("UCs 30xxxxxxxx (COMERC/ALUPAR) já são lidas da coluna J da planilha. Para CEMIG e NETZ, "
-               "informe a instalação (12.xxx.xxx.018-xx). Para guardar de forma permanente, edite "
+               "informe a instalação só com números (ex.: 1219906801875; pontos e traço são ignorados). Para guardar de forma permanente, edite "
                "data/depara_extra.csv no GitHub.")
     base = pd.read_csv(DEPARA_CSV, dtype=str).fillna("") if DEPARA_CSV.exists() else pd.DataFrame(
         {"identificador": [], "unidade": []})
-    editado = st.data_editor(base, num_rows="dynamic", use_container_width=True)
-depara = {r["identificador"]: r["unidade"] for _, r in editado.iterrows() if r["identificador"] and r["unidade"]}
+    editado = st.data_editor(base, num_rows="dynamic")
+depara = {norm(r["identificador"]): r["unidade"] for _, r in editado.iterrows() if r["identificador"] and r["unidade"]}
 
 pdfs = coletar_pdfs(anexos) if anexos else []
 if anexos:
@@ -95,7 +93,7 @@ if st.button("Ler faturas e preencher", type="primary", disabled=not (xlsx and p
     for i, (nome, dados) in enumerate(pdfs):
         barra.progress(i / len(pdfs), text=f"Lendo {nome} ({i + 1}/{len(pdfs)})…")
         try:
-            j, _origem = ler_fatura(dados, api_key, modelo)
+            j, _origem = ler_fatura(dados)
             erro = validar(j)
             if erro:
                 log.append({"Arquivo": nome, "Fatura": j.get("emissor", "?"), "Unidade": "-", "Mês": "-",
@@ -120,7 +118,7 @@ if res:
                                         ("Divergências", "divergência"), ("Sem linha", "sem linha"),
                                         ("Bloqueadas", "bloqueada")]):
         col.metric(rot, int(cont.get(chave, 0)))
-    st.dataframe(df, use_container_width=True, hide_index=True)
+    st.dataframe(df, hide_index=True)
     b1, b2 = st.columns(2)
     with b1:
         if res["alterado"]:

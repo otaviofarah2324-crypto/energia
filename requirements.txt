@@ -1,5 +1,7 @@
 streamlit>=1.37
-anthropic>=0.40
 pdfplumber>=0.11
+pypdfium2>=4.30
+pytesseract>=0.3.10
+pillow>=10.0
 lxml>=5.0
 pandas>=2.0
