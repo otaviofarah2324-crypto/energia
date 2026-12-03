@@ -114,8 +114,8 @@ if res:
     df = res["log"]
     cont = df["Situação"].value_counts()
     cols = st.columns(5)
-    for col, (rot, chave) in zip(cols, [("Preenchidas", "preenchido"), ("Já lançadas", "já lançado"),
-                                        ("Divergências", "divergência"), ("Sem linha", "sem linha"),
+    for col, (rot, chave) in zip(cols, [("Preenchidas", "preenchido"), ("Novas linhas", "linha criada"),
+                                        ("Já lançadas", "já lançado"), ("Divergências", "divergência"),
                                         ("Bloqueadas", "bloqueada")]):
         col.metric(rot, int(cont.get(chave, 0)))
     st.dataframe(df, hide_index=True)

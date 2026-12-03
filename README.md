@@ -18,9 +18,11 @@ válida* (há UCs que diferem em um único dígito). Se divergir, a fatura é **
 Custo: cerca de 10–20 s por fatura de imagem.
 
 **Regras de lançamento:** localiza a linha por unidade + mês + ano + fornecedor + fonte; só preenche células
-vazias/zeradas; valor diferente já lançado **não é sobrescrito** (vira "divergência"); linha inexistente vira
-"sem linha" (lançar manualmente); COMERC só grava se a soma dos itens bater com o "Valor Total"; UC desconhecida
-é bloqueada. CEMIG B3 com injeção grava `AB` como fórmula `=consumo-AE<linha da injeção>`.
+vazias/zeradas; valor diferente já lançado **não é sobrescrito** (vira "divergência"); quando a linha ainda não
+existe, **insere automaticamente uma nova linha em ordem alfabética pela Unidade (coluna C)**, mantendo o par
+CEMIG + Injeção, reaproveitando estilos e fórmulas da linha vizinha e reescrevendo todas as referências/fórmulas
+deslocadas na planilha; COMERC só grava se a soma dos itens bater com o "Valor Total"; UC desconhecida é
+bloqueada. CEMIG B3 com injeção grava `AB` como fórmula `=consumo-AE<linha da injeção>`.
 
 ## Estrutura
 ```
@@ -77,5 +79,4 @@ UCs `30xxxxxxxx` (COMERC/ALUPAR) são lidas da coluna J da planilha. Para CEMIG/
   ficam não validadas: saem com aviso "conferir consumo" ou são bloqueadas. Envie uma de cada para validar.
 - Faturas de imagem com resolução muito baixa (≤100 dpi) ou muito ruins são bloqueadas; lance manualmente.
 - O OCR lê só a 1ª página da fatura CEMIG/NETZ.
-- Não insere linhas novas na planilha (só preenche as pré-criadas); o log lista o que lançar à mão.
 - Não foi possível executar o Streamlit real nem o deploy no Cloud neste ambiente (sem rede).
